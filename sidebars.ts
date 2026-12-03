@@ -45,7 +45,7 @@ const sidebars: SidebarsConfig = {
             collapsed: true,
             type: 'category',
             label: '5 · Work as a team',
-            items: ['workspaces', 'roles-and-permissions', 'drafts-and-change-sets', 'notifications'],
+            items: ['workspaces', 'purge', 'roles-and-permissions', 'drafts-and-change-sets', 'notifications'],
         },
         {
             collapsed: true,
@@ -112,6 +112,7 @@ const sidebars: SidebarsConfig = {
                         'file-parquet',
                         'file-avro',
                         'file-fixedwidth',
+                        'file-rawfile',
                     ],
                 },
                 {

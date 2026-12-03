@@ -19,8 +19,10 @@ When building transformers, consider these approaches for optimal reusability:
 Your transformer function must implement the following signature:
 
 ```go
-func Transformer(param *models.TransformerProps) (*models.Record, error)
+func Transformer(param *models.TransformerProps) ([]*models.Record, error)
 ```
+
+A transformer is a multi-output step: it returns a *slice* of records, not one. A pipeline can chain several transformers one after another, and they run as a flat-map — every record a step outputs feeds into the next step independently, so the set of records in flight can expand (or shrink) at any point in the chain, not only at the end.
 
 ### Parameters
 
@@ -61,17 +63,22 @@ type IPipelineRuntimeState interface {
 
 ### Return Values
 
-- **Success**: Return the transformed record as `*models.Record`
-- **Skip Record**: Return `nil, nil` to skip the current record and continue with the next
-- **Error**: Return `nil, error` to halt pipeline execution with an error
+Each record you receive can turn into zero, one, or many output records:
+
+- **Drop**: Return `nil, nil` (or `[]*models.Record{}, nil`) to drop the record — it does not reach the next step or the destination.
+- **Pass through / transform**: Return a one-element slice, `[]*models.Record{rec}, nil` — the usual case, equivalent to the old single-record return.
+- **Fan out**: Return a multi-element slice to turn one input record into several output records — each one flows forward independently from here on.
+- **Error**: Return `nil, error` to fail *that one record* — it is tagged with `OutcomeError`/`OutcomeStatus: RecordResultNotAttempted` and dropped from the set. A failure in one record never affects its siblings or other records already in flight; there's no shared fate.
+
+Every record that survives the full transformer chain is stamped with a 0-based index (`Meta["_transform_index"]`) marking its position among that source record's final output — so a checkpoint or backlog hook downstream can tell which records came from the same input and in what order. Each surviving record gets its own `Meta` map (copied, not shared) before that index is set, so fanning the same record out multiple times never lets one sibling's stamp overwrite another's.
 
 ## Implementation Example
 
 ```go
-func Transformer(param *models.TransformerProps) (*models.Record, error) {
+func Transformer(param *models.TransformerProps) ([]*models.Record, error) {
     rec := param.Record.Data
 
-    // Skip records without required fields
+    // Drop records without required fields
     email, exists := rec["email"]
     if !exists || email == "" {
         return nil, nil
@@ -91,7 +98,15 @@ func Transformer(param *models.TransformerProps) (*models.Record, error) {
         transformed["phone_formatted"] = formatPhoneNumber(phone)
     }
 
-    return &models.Record{Data: transformed, Meta: param.Record.Meta}, nil
+    out := &models.Record{Data: transformed, Meta: param.Record.Meta}
+
+    // Fan out: emit the record twice when it needs a duplicate downstream (e.g. two destinations
+    // via two pipelines isn't possible from here, but splitting one record into several rows is).
+    if dup, ok := rec["duplicate"].(bool); ok && dup {
+        return []*models.Record{out, out}, nil
+    }
+
+    return []*models.Record{out}, nil
 }
 
 func formatPhoneNumber(phone string) string {
