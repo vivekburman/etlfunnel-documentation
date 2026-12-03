@@ -56,6 +56,7 @@ Files are read with a scan: you describe which files and how to read them, and E
 | Parquet | `GenerateScan`, `FetchRecords` | [Parquet](./file-parquet) |
 | Avro | `GenerateScan`, `FetchRecords` | [Avro](./file-avro) |
 | Fixed width | `GenerateScan`, `FetchRecords` | [Fixed width](./file-fixedwidth) |
+| Raw File | `GenerateScan`, `FetchRecords` | [Raw File](./file-rawfile) |
 
 ## Data warehouses
 

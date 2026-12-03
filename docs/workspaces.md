@@ -21,7 +21,7 @@ Only the super user creates a workspace, deletes one, or changes its storage set
 
 A workspace cannot be deleted while it is somebody's only workspace. The error names those people, and the super user assigns them elsewhere first.
 
-Each workspace has **Storage Settings**: the disk space it uses, and when old build folders and archived logs are purged (**None**, **One Time** or **Periodically**).
+Each workspace has **Storage Settings**: the disk space it uses, and when old build folders and archived logs are purged (**None**, **One Time** or **Periodically**). See [Purge](./purge) for what each setting actually removes.
 
 ## Assigning people
 
