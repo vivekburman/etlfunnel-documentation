@@ -132,6 +132,7 @@ const sidebars: SidebarsConfig = {
                     items: [
                         's3',
                         'gcs',
+                        'adls',
                     ],
                 },
             ],
