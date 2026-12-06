@@ -1,6 +1,6 @@
 # Connector Catalog
 
-ETLFunnel has 26 connectors. Each one is a source, a destination, or both, and each exposes its own interface that you implement in a [connector entity](./connector-entity). This page is the map: what each connector can read, how, and where its reference page is.
+ETLFunnel has 28 connectors. Each one is a source, a destination, or both, and each exposes its own interface that you implement in a [connector entity](./connector-entity). This page is the map: what each connector can read, how, and where its reference page is.
 
 ## How a connector reads
 
@@ -72,6 +72,7 @@ Files are read with a scan: you describe which files and how to read them, and E
 |---|---|---|
 | Amazon S3 | `GeneratePrefixScan`, `FetchRecords` | [S3](./s3) |
 | Google Cloud Storage | `GeneratePrefixScan`, `FetchRecords` | [GCS](./gcs) |
+| Azure Data Lake Storage | `GeneratePrefixScan`, `FetchRecords` | [ADLS](./adls) |
 
 ## Connections, hubs and tiers
 

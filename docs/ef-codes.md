@@ -306,10 +306,12 @@ Codes here are per-connector, per-*category*, not per log line — every connect
 | `EF-E671`      | SOAP          | Dispatch/config error                     |
 | `EF-E672`      | SOAP          | Request execution error                   |
 | `EF-E673`      | SOAP          | Response error (a Fault, or the data could not be extracted) |
+| `EF-E676`      | ADLS          | Dispatch/config error                     |
+| `EF-E677`      | ADLS          | List/read error                           |
 
 For the connectors documented under [Code Reference](sql-mysql.md), this is the range to watch alongside the connector's own docs: a `ParseFn` you author (e.g. on `MySQLSourceBinlogOptions`, `RedisSourceKeysOptions`) returning an error surfaces here under that connector's "read/decode" code, not under `EF-E401` — parsing errors during capture are distinct from transform errors, even though both come from client-authored functions. `EF-E661` also covers `ReadByStream`'s transaction lifecycle for [Snowflake](dw-snowflake.md) — a failed consume-and-commit or rollback logs here, not under `EF-E7xx`.
 
-`EF-E656` is how an [S3](s3.md) prefix scan that can't list its bucket (missing bucket, or no `s3:ListBucket` permission) ends the run, and `EF-E659` is the matching code for a failed [Redshift](dw-redshift.md) query. `EF-E655` fires when the S3 source can't be dispatched: an unknown capture method, or your `GeneratePrefixScan` hook returning an error. [GCS](gcs.md) works the same way: `EF-E658` for a bucket that can't be listed, `EF-E657` for dispatch.
+`EF-E656` is how an [S3](s3.md) prefix scan that can't list its bucket (missing bucket, or no `s3:ListBucket` permission) ends the run, and `EF-E659` is the matching code for a failed [Redshift](dw-redshift.md) query. `EF-E655` fires when the S3 source can't be dispatched: an unknown capture method, or your `GeneratePrefixScan` hook returning an error. [GCS](gcs.md) works the same way: `EF-E658` for a bucket that can't be listed, `EF-E657` for dispatch. [ADLS](adls.md) follows the same shape one range over: `EF-E677` for a container that can't be listed, `EF-E676` for dispatch.
 
 For [BigQuery](dw-bigquery.md), `EF-E662` is a failed query (syntax error, missing table, no permission) and `EF-E663` a failed Storage API read, which fails before any row is read and never falls back to the query read. Neither is treated as a connection error.
 
@@ -344,10 +346,11 @@ Same per-connector, per-category convention as `EF-E6xx`, scoped to the SQL-fami
 | `EF-E719`      | Agent     | Row sink write/flush error |
 | `EF-E720`      | GraphQL   | Mutation error            |
 | `EF-E721`      | SOAP      | Request error             |
+| `EF-E722`      | ADLS      | Upload error             |
 
 GraphQL and SOAP are the exception to this section's own rule: unlike the other API-family and NoSQL destinations, each logs its own write error directly, same as the SQL-family and warehouse destinations above. `EF-E720` is a failed mutation call for [GraphQL](graphql.md); `EF-E721` is a failed request for [SOAP](soap.md). Both destinations run their payloads in order and stop at the first failure, so a logged error means every payload before it already succeeded and everything after it was never attempted.
 
-Object-store and warehouse destinations log their own errors here too. [S3](s3.md) uploads are not transactional: each payload is one `PutObject`, so an `EF-E716` means the payloads before the failing one are already written and the later ones were not attempted. [GCS](gcs.md) behaves the same way with `EF-E717`.
+Object-store and warehouse destinations log their own errors here too. [S3](s3.md) uploads are not transactional: each payload is one `PutObject`, so an `EF-E716` means the payloads before the failing one are already written and the later ones were not attempted. [GCS](gcs.md) behaves the same way with `EF-E717`, and [ADLS](adls.md) with `EF-E722`.
 
 [BigQuery](dw-bigquery.md) logs `EF-E715` for a failed streaming insert (one invalid row rejects its table's whole call unless `SkipInvalidRows` is set) and `EF-E718` for a failed load job, which loads nothing.
 
