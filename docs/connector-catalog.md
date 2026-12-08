@@ -1,6 +1,6 @@
 # Connector Catalog
 
-ETLFunnel has 28 connectors. Each one is a source, a destination, or both, and each exposes its own interface that you implement in a [connector entity](./connector-entity). This page is the map: what each connector can read, how, and where its reference page is.
+ETLFunnel has 29 connectors. Each one is a source, a destination, or both, and each exposes its own interface that you implement in a [connector entity](./connector-entity). This page is the map: what each connector can read, how, and where its reference page is.
 
 ## How a connector reads
 
@@ -65,6 +65,7 @@ Files are read with a scan: you describe which files and how to read them, and E
 | Snowflake | `GenerateQuery`, `GenerateStream`, `FetchRecords` | | [Snowflake](./dw-snowflake) |
 | Amazon Redshift | `GenerateQuery`, `FetchRecords` | | [Redshift](./dw-redshift) |
 | Google BigQuery | `GenerateQuery`, `GenerateStorageRead`, `FetchRecords` | `GenerateLoadOpts` | [BigQuery](./dw-bigquery) |
+| Azure Synapse Analytics | `GenerateQuery`, `FetchRecords` | | [Synapse](./dw-synapse) |
 
 ## Object storage
 
