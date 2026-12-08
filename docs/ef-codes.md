@@ -308,6 +308,9 @@ Codes here are per-connector, per-*category*, not per log line — every connect
 | `EF-E673`      | SOAP          | Response error (a Fault, or the data could not be extracted) |
 | `EF-E676`      | ADLS          | Dispatch/config error                     |
 | `EF-E677`      | ADLS          | List/read error                           |
+| `EF-E723`      | Synapse       | Dispatch/config error (unknown capture method) or read/query error |
+
+`EF-E723` is a source code despite its number falling outside the `6xx` run — it was assigned after the destination codes below that were already in place. [Synapse](dw-synapse.md) shares it between dispatch and read/query failures, the same combined shape as the other warehouse connectors' single read code.
 
 For the connectors documented under [Code Reference](sql-mysql.md), this is the range to watch alongside the connector's own docs: a `ParseFn` you author (e.g. on `MySQLSourceBinlogOptions`, `RedisSourceKeysOptions`) returning an error surfaces here under that connector's "read/decode" code, not under `EF-E401` — parsing errors during capture are distinct from transform errors, even though both come from client-authored functions. `EF-E661` also covers `ReadByStream`'s transaction lifecycle for [Snowflake](dw-snowflake.md) — a failed consume-and-commit or rollback logs here, not under `EF-E7xx`.
 
@@ -347,12 +350,16 @@ Same per-connector, per-category convention as `EF-E6xx`, scoped to the SQL-fami
 | `EF-E720`      | GraphQL   | Mutation error            |
 | `EF-E721`      | SOAP      | Request error             |
 | `EF-E722`      | ADLS      | Upload error             |
+| `EF-E724`      | Synapse   | Commit/transaction error |
+| `EF-E725`      | Synapse   | Write/execute error      |
 
 GraphQL and SOAP are the exception to this section's own rule: unlike the other API-family and NoSQL destinations, each logs its own write error directly, same as the SQL-family and warehouse destinations above. `EF-E720` is a failed mutation call for [GraphQL](graphql.md); `EF-E721` is a failed request for [SOAP](soap.md). Both destinations run their payloads in order and stop at the first failure, so a logged error means every payload before it already succeeded and everything after it was never attempted.
 
 Object-store and warehouse destinations log their own errors here too. [S3](s3.md) uploads are not transactional: each payload is one `PutObject`, so an `EF-E716` means the payloads before the failing one are already written and the later ones were not attempted. [GCS](gcs.md) behaves the same way with `EF-E717`, and [ADLS](adls.md) with `EF-E722`.
 
 [BigQuery](dw-bigquery.md) logs `EF-E715` for a failed streaming insert (one invalid row rejects its table's whole call unless `SkipInvalidRows` is set) and `EF-E718` for a failed load job, which loads nothing.
+
+[Synapse](dw-synapse.md) follows the same shape as the other SQL-family destinations: `EF-E724` for a failed commit (the whole batch rolls back) and `EF-E725` for a failed statement within the batch.
 
 ---
 

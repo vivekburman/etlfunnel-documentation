@@ -123,6 +123,7 @@ const sidebars: SidebarsConfig = {
                         'dw-snowflake',
                         'dw-redshift',
                         'dw-bigquery',
+                        'dw-synapse',
                     ],
                 },
                 {
