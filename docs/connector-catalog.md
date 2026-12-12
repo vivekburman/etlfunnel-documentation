@@ -1,6 +1,6 @@
 # Connector Catalog
 
-ETLFunnel has 29 connectors. Each one is a source, a destination, or both, and each exposes its own interface that you implement in a [connector entity](./connector-entity). This page is the map: what each connector can read, how, and where its reference page is.
+ETLFunnel has 36 connectors, in five categories: **SQL**, **NoSQL**, **API**, **File**, and **Warehouse**. Each one is a source, a destination, or both, and each exposes its own interface that you implement in a [connector entity](./connector-entity). This page is the map: what each connector can read, how, and where its reference page is.
 
 ## How a connector reads
 
@@ -14,7 +14,7 @@ Every source connector offers one or more **capture methods**. You implement the
 
 Every destination is a function that turns a batch of records into the writes for that system, plus an optional options function. Several destinations have no write-wide options to set.
 
-## Relational databases
+## SQL
 
 | Connector | Source methods | Reference |
 |---|---|---|
@@ -24,7 +24,7 @@ Every destination is a function that turns a batch of records into the writes fo
 | SQL Server | `GenerateQuery`, `GenerateCDC`, `GenerateServiceBroker`, `FetchRecords` | [SQL Server](./sql-microsoft) |
 | Oracle | `GenerateQuery`, `GenerateCDC` (LogMiner), `FetchRecords` | [Oracle](./sql-oracle) |
 
-## Non-relational stores and queues
+## NoSQL
 
 | Connector | Source methods | Reference |
 |---|---|---|
@@ -34,9 +34,11 @@ Every destination is a function that turns a batch of records into the writes fo
 | Cassandra | `GenerateCQLQuery`, `FetchRecords` | [Cassandra](./nosql-cassandra) |
 | Kafka | `GenerateSubscription`, `GenerateAssignment`, `FetchRecords` | [Kafka](./nosql-kafka) |
 | RabbitMQ | `GenerateQueue`, `GenerateExchange`, `FetchRecords` | [RabbitMQ](./nosql-rabbitmq) |
+| ActiveMQ | `GenerateAddress`, `FetchRecords` | [ActiveMQ](./nosql-activemq) |
 | Qdrant | `GenerateQuery` (scroll, get or vector search), `FetchRecords` | [Qdrant](./nosql-qdrant) |
+| InfluxDB (1.x, 2.x, 3.x) | `GenerateQuery` (InfluxQL, Flux, or SQL/InfluxQL), `FetchRecords` | [InfluxDB](./nosql-influxdb) |
 
-## APIs
+## API
 
 | Connector | Source methods | Reference |
 |---|---|---|
@@ -44,9 +46,9 @@ Every destination is a function that turns a batch of records into the writes fo
 | GraphQL | `GenerateQuery` (cursor-paged), `FetchRecords` | [GraphQL](./graphql) |
 | SOAP | `GenerateQuery` (cursor-paged), `FetchRecords` | [SOAP](./soap) |
 
-## Files
+## File
 
-Files are read with a scan: you describe which files and how to read them, and ETLFunnel streams the rows. Files are named relative to the connection's directory, and ETLFunnel does not confine the result to that directory, so mount only what you are willing to expose.
+Files are read with a scan: you describe which files and how to read them, and ETLFunnel streams the rows. Files are named relative to the connection's directory, and ETLFunnel does not confine the result to that directory, so mount only what you are willing to expose. Object storage (S3, GCS, ADLS) belongs to this same category — a prefix scan plays the same role as a file scan, just over a bucket instead of a directory.
 
 | Connector | Source methods | Reference |
 |---|---|---|
@@ -57,8 +59,11 @@ Files are read with a scan: you describe which files and how to read them, and E
 | Avro | `GenerateScan`, `FetchRecords` | [Avro](./file-avro) |
 | Fixed width | `GenerateScan`, `FetchRecords` | [Fixed width](./file-fixedwidth) |
 | Raw File | `GenerateScan`, `FetchRecords` | [Raw File](./file-rawfile) |
+| Amazon S3 | `GeneratePrefixScan`, `FetchRecords` | [S3](./s3) |
+| Google Cloud Storage | `GeneratePrefixScan`, `FetchRecords` | [GCS](./gcs) |
+| Azure Data Lake Storage | `GeneratePrefixScan`, `FetchRecords` | [ADLS](./adls) |
 
-## Data warehouses
+## Warehouse
 
 | Connector | Source methods | Destination extras | Reference |
 |---|---|---|---|
@@ -66,14 +71,9 @@ Files are read with a scan: you describe which files and how to read them, and E
 | Amazon Redshift | `GenerateQuery`, `FetchRecords` | | [Redshift](./dw-redshift) |
 | Google BigQuery | `GenerateQuery`, `GenerateStorageRead`, `FetchRecords` | `GenerateLoadOpts` | [BigQuery](./dw-bigquery) |
 | Azure Synapse Analytics | `GenerateQuery`, `FetchRecords` | | [Synapse](./dw-synapse) |
-
-## Object storage
-
-| Connector | Source methods | Reference |
-|---|---|---|
-| Amazon S3 | `GeneratePrefixScan`, `FetchRecords` | [S3](./s3) |
-| Google Cloud Storage | `GeneratePrefixScan`, `FetchRecords` | [GCS](./gcs) |
-| Azure Data Lake Storage | `GeneratePrefixScan`, `FetchRecords` | [ADLS](./adls) |
+| Apache Iceberg | `GenerateQuery`, `GenerateCDC`, `FetchRecords` | | [Iceberg](./dw-iceberg) |
+| Delta Lake | `GenerateQuery`, `GenerateCDC`, `FetchRecords` | | [Delta Lake](./dw-delta) |
+| DuckDB | `GenerateQuery`, `FetchRecords` | | [DuckDB](./dw-duckdb) |
 
 ## Connections, hubs and tiers
 
