@@ -68,7 +68,7 @@ const sidebars: SidebarsConfig = {
                 {
                     collapsed: true,
                     type: 'category',
-                    label: 'Relational DB',
+                    label: 'SQL',
                     items: [
                         'sql-mysql',
                         'sql-maria',
@@ -80,7 +80,7 @@ const sidebars: SidebarsConfig = {
                 {
                     collapsed: true,
                     type: 'category',
-                    label: 'Non-Relational DB',
+                    label: 'NoSQL',
                     items: [
                         'nosql-cassandra',
                         'nosql-elasticsearch',
@@ -89,12 +89,28 @@ const sidebars: SidebarsConfig = {
                         'nosql-qdrant',
                         'nosql-redis',
                         'nosql-rabbitmq',
+                        'nosql-activemq',
+                        'nosql-influxdb',
                     ],
                 },
                 {
                     collapsed: true,
                     type: 'category',
-                    label: 'APIs',
+                    label: 'Warehouse',
+                    items: [
+                        'dw-snowflake',
+                        'dw-redshift',
+                        'dw-bigquery',
+                        'dw-synapse',
+                        'dw-iceberg',
+                        'dw-delta',
+                        'dw-duckdb',
+                    ],
+                },
+                {
+                    collapsed: true,
+                    type: 'category',
+                    label: 'API',
                     items: [
                         'restapi',
                         'graphql',
@@ -104,7 +120,7 @@ const sidebars: SidebarsConfig = {
                 {
                     collapsed: true,
                     type: 'category',
-                    label: 'File-Based',
+                    label: 'File',
                     items: [
                         'file-csv',
                         'file-json',
@@ -113,24 +129,6 @@ const sidebars: SidebarsConfig = {
                         'file-avro',
                         'file-fixedwidth',
                         'file-rawfile',
-                    ],
-                },
-                {
-                    collapsed: true,
-                    type: 'category',
-                    label: 'Data Warehouse',
-                    items: [
-                        'dw-snowflake',
-                        'dw-redshift',
-                        'dw-bigquery',
-                        'dw-synapse',
-                    ],
-                },
-                {
-                    collapsed: true,
-                    type: 'category',
-                    label: 'Object Storage',
-                    items: [
                         's3',
                         'gcs',
                         'adls',

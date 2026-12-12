@@ -8,21 +8,25 @@ The Connector Hub allows you to configure and manage connections to various data
 
 ## Supported Database Systems
 
-### Relational Databases
+Connectors are grouped into the same five categories the Connector Hub itself uses: **SQL**, **NoSQL**, **API**, **File**, and **Warehouse**.
+
+### SQL
 - MySQL
 - MariaDB
 - PostgreSQL
 - Microsoft SQL Server
 - Oracle Database
 
-### Non-Relational Databases
+### NoSQL
 - Redis
 - MongoDB
 - Elasticsearch
 - Cassandra
 - RabbitMQ
+- ActiveMQ
 - Kafka
 - Qdrant
+- InfluxDB (1.x / 2.x / 3.x)
 
 ### API
 - REST API
@@ -36,19 +40,23 @@ The Connector Hub allows you to configure and manage connections to various data
 - Parquet
 - Avro
 - Fixed Width
+- Raw File
+- Amazon S3
+- Google Cloud Storage
+- Azure Data Lake Storage
 
-### Data Warehouse
+### Warehouse
 - Snowflake
 - Amazon Redshift
 - Google BigQuery
-
-### Object Storage
-- Amazon S3
-- Google Cloud Storage
+- Azure Synapse Analytics
+- Apache Iceberg
+- Delta Lake
+- DuckDB
 
 ## Database Connectors
 
-## Relational DB Connectors
+## SQL Connectors
 
 ### MySQL Connector
 
@@ -178,7 +186,7 @@ Oracle connector supports enterprise Oracle databases with multiple change detec
 - **By Custom Function**: User-implemented data extraction method returning `<-chan *models.Record` (each record carries a `Data` map plus a `Meta` map for engine-internal position/cursor bookkeeping, e.g. CDC resume state)
 - **By Write Operation**: Use as destination database with query generation for data insertion
 
-## Non-Relational DB Connectors
+## NoSQL Connectors
 
 ### Redis Connector
 
@@ -343,6 +351,75 @@ Qdrant connector integrates with Qdrant vector collections, supporting scroll, g
 - **By Custom Function**: User-implemented data extraction method returning `<-chan *models.Record` (each record carries a `Data` map plus a `Meta` map for engine-internal position/cursor bookkeeping)
 - **By Write Operation**: Use as destination; each payload upserts, deletes, or updates the payload of one point, batched per collection
 
+### ActiveMQ Connector
+
+ActiveMQ connector (Classic or Artemis) connects over AMQP 1.0, collapsing what RabbitMQ splits into exchange/queue/routing-key into a single address plus a routing type (`queue` or `topic`).
+
+**Configuration Parameters:**
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| Host | Text | - | Broker host |
+| Port | Number | - | AMQP 1.0 port, usually 5672 |
+| Username | Text | - | Broker user |
+| Password | Password | - | Password for that user |
+| Use TLS | Boolean | false | Connect over AMQPS |
+
+**Data Processing Strategies:**
+- **By Address**: One method covers both a queue read and a topic read; which one happens is decided by the routing type on the options returned
+- **By Custom Function**: User-implemented data extraction method returning `<-chan *models.Record`
+- **By Write Operation**: Use as destination; each payload is sent to the configured address
+
+See the [ActiveMQ connector reference](nosql-activemq.md) for details.
+
+### InfluxDB Connector
+
+InfluxDB connector covers three distinct versions — 1.x, 2.x, and 3.x — each with its own wire client, query language, and connection shape, since no two of them share a client type.
+
+| Version | Query language | Addressing |
+|---|---|---|
+| 1.x | InfluxQL | Database |
+| 2.x | Flux | Organization + Bucket |
+| 3.x | SQL (default) or InfluxQL | Database |
+
+**Configuration Parameters (1.x):**
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| Host | Text | - | Server host |
+| Port | Number | - | HTTP API port, usually 8086 |
+| Database | Text | - | The one coarse namespace a connection queries or writes against |
+| Username | Text | - | - |
+| Password | Password | - | - |
+| Use TLS | Boolean | false | - |
+
+**Configuration Parameters (2.x):**
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| Host | Text | - | Server host |
+| Port | Number | - | HTTP API port, usually 8086 |
+| Token | Password | - | API token, replaces 1.x's username/password |
+| Organization | Text | - | The namespace a connection needs to construct a read or write handle |
+| Use TLS | Boolean | false | - |
+
+**Configuration Parameters (3.x):**
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| Host | Text | - | Server host |
+| Port | Number | - | HTTP API port, usually 8181 |
+| Token | Password | - | API token |
+| Database | Text | - | Namespace a connection queries or writes against |
+| Use TLS | Boolean | false | - |
+
+**Data Processing Strategies (all three versions):**
+- **By Query**: Run one query in the version's query language per pipeline run
+- **By Custom Function**: User-implemented data extraction method returning `<-chan *models.Record`
+- **By Write Operation**: Use as destination; each payload is written as points (1.x and 3.x in one batch call, 2.x grouped and written per bucket)
+
+See the [InfluxDB connector reference](nosql-influxdb.md) for the full per-version field list and hook interfaces.
+
 ## API Connectors
 
 ### REST API Connector
@@ -453,22 +530,92 @@ See the [SOAP connector reference](soap.md) for the hook interfaces and how pagi
 
 ## File Connectors
 
-File connectors (CSV, JSON, Excel, Parquet, Avro, Fixed Width) read from and write to files on disk rather than a database server, so their connection configuration is just a directory path — there is no host, port, or credentials to configure.
+File connectors (CSV, JSON, Excel, Parquet, Avro, Fixed Width, Raw File) read from and write to files on disk rather than a database server, so their connection configuration is just a directory path — there is no host, port, or credentials to configure.
 
-**Configuration Parameters (all six file connectors):**
+**Configuration Parameters (all seven file connectors):**
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | Directory | Text | - | Directory the connector scans (source) or writes into (destination) |
 
-**Data Processing Strategies (all six file connectors):**
+**Data Processing Strategies (all seven file connectors):**
 - **By Full Scan**: Scan matching files in the directory and stream every row/record as a source
 - **By Custom Function**: User-implemented data extraction method returning `<-chan *models.Record` (each record carries a `Data` map plus a `Meta` map for engine-internal position/cursor bookkeeping)
 - **By Write Operation**: Use as a destination, writing records into files under the configured directory
 
-Each file type has its own set of source-scan and destination-write options (delimiter/header handling for CSV, sheet name for Excel, schema for Parquet/Avro, field positions for Fixed Width, etc.) — see the dedicated page for each file connector for the full option set.
+Each file type has its own set of source-scan and destination-write options (delimiter/header handling for CSV, sheet name for Excel, schema for Parquet/Avro, field positions for Fixed Width, etc.) — see the dedicated page for each file connector for the full option set. Raw File is the exception within the group: it never parses a row, so one record is always one whole file's name and raw bytes, with no delimiter/header/schema options to set. See the [Raw File connector reference](file-rawfile.md).
 
-## Data Warehouse Connectors
+Object storage (S3, GCS, ADLS) belongs to this same File category in the product — a bucket-prefix scan plays the same role as a directory scan, just over a bucket instead of a directory, with storage credentials instead of a bare path.
+
+### Amazon S3 Connector
+
+S3 connector lists objects under a bucket prefix as a source and writes objects as a destination. It works with Amazon S3 and S3-compatible services such as MinIO.
+
+**Configuration Parameters:**
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| Region | Text | - | AWS region of the buckets |
+| Credentials | Dropdown | Access Key | Access Key, or Instance Role (EC2 / ECS) |
+| Access Key ID | Text | - | Required with Access Key |
+| Secret Access Key | Password | - | Required with Access Key |
+| Role ARN | Text | - | Optional role to assume on top of the credentials |
+| Endpoint | Text | - | Optional base URL for S3-compatible services (uses path-style addressing) |
+| Data Processing Strategy | Dropdown | By Prefix | Method for capturing data |
+
+**Data Processing Strategies:**
+- **By Prefix**: List the objects under a bucket prefix; one record per object (bucket, key, size, last modified). Object contents are not read
+- **By Custom Function**: User-implemented data extraction method returning `<-chan *models.Record`
+- **By Write Operation**: Use as destination; each payload is uploaded as one object
+
+See the [S3 connector reference](s3.md) for details.
+
+### Google Cloud Storage Connector
+
+GCS connector lists objects under a bucket prefix as a source and writes objects as a destination. It works with Google Cloud Storage and emulators such as fake-gcs-server.
+
+**Configuration Parameters:**
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| Credentials | Dropdown | Service Account Key | Service Account Key, or Application Default Credentials |
+| Credentials JSON | Password | - | Required with Service Account Key: the text of the key |
+| Endpoint | Text | - | Optional base URL of an alternative endpoint such as fake-gcs-server |
+| Data Processing Strategy | Dropdown | By Prefix | Method for capturing data |
+
+**Data Processing Strategies:**
+- **By Prefix**: List the objects under a bucket prefix; one record per object (bucket, name, size, updated). Object contents are not read
+- **By Custom Function**: User-implemented data extraction method returning `<-chan *models.Record`
+- **By Write Operation**: Use as destination; each payload is uploaded as one object
+
+See the [GCS connector reference](gcs.md) for details.
+
+### Azure Data Lake Storage Connector
+
+ADLS connector lists blobs under a prefix as a source and writes blobs as a destination — a flat Blob-API connector, symmetric with S3 and GCS, with no Gen2/hierarchical-namespace support. It works with Azure Blob Storage and emulators such as Azurite.
+
+**Configuration Parameters:**
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| Storage Account Name | Text | - | The Azure storage account to reach |
+| Authentication | Dropdown | - | Account Key, SAS Token, Service Principal, or Managed Identity |
+| Account Key | Password | - | Required with Account Key |
+| SAS Token | Password | - | Required with SAS Token |
+| Tenant ID | Text | - | Required with Service Principal |
+| Client ID | Text | - | Required with Service Principal; optional with Managed Identity |
+| Client Secret | Password | - | Required with Service Principal |
+| Endpoint | Text | - | Optional base URL of an alternative API endpoint such as Azurite |
+| Data Processing Strategy | Dropdown | By Prefix | Method for capturing data |
+
+**Data Processing Strategies:**
+- **By Prefix**: List the blobs under a container prefix; one record per blob (container, name, size, last modified). Blob contents are not read
+- **By Custom Function**: User-implemented data extraction method returning `<-chan *models.Record`
+- **By Write Operation**: Use as destination; each payload is uploaded as one blob
+
+See the [ADLS connector reference](adls.md) for details.
+
+## Warehouse Connectors
 
 ### Snowflake Connector
 
@@ -546,50 +693,107 @@ BigQuery connector provides integration with Google BigQuery, supporting a singl
 
 See the [BigQuery connector reference](dw-bigquery.md) for the hook interfaces and how BigQuery types arrive in records.
 
-## Object Storage Connectors
+### Azure Synapse Analytics Connector
 
-### Amazon S3 Connector
-
-S3 connector lists objects under a bucket prefix as a source and writes objects as a destination. It works with Amazon S3 and S3-compatible services such as MinIO.
+Synapse connector (dedicated SQL pools) supports a single SQL query as a source, and transactional batched writes as a destination, the same query-based shape as Snowflake and Redshift. It speaks the same TDS wire protocol as Microsoft SQL Server, so the driver and column conversion are shared with that connector.
 
 **Configuration Parameters:**
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| Region | Text | - | AWS region of the buckets |
-| Credentials | Dropdown | Access Key | Access Key, or Instance Role (EC2 / ECS) |
-| Access Key ID | Text | - | Required with Access Key |
-| Secret Access Key | Password | - | Required with Access Key |
-| Role ARN | Text | - | Optional role to assume on top of the credentials |
-| Endpoint | Text | - | Optional base URL for S3-compatible services (uses path-style addressing) |
-| Data Processing Strategy | Dropdown | By Prefix | Method for capturing data |
+| Host | Text | - | Dedicated SQL pool endpoint, without the port |
+| Port | Number | - | TCP port, usually 1433 |
+| Database | Text | - | Database to connect to |
+| Authentication | Dropdown | - | SQL Authentication, Service Principal, or Managed Identity |
+| Username | Text | - | Required with SQL Authentication |
+| Password | Password | - | Password for that user |
+| Tenant ID | Text | - | Required with Service Principal |
+| Client ID | Text | - | Required with Service Principal; optional with Managed Identity |
+| Client Secret | Password | - | Required with Service Principal |
+| Trust Server Certificate | Boolean | false | Skips TLS certificate-chain validation; test endpoints only |
 
 **Data Processing Strategies:**
-- **By Prefix**: List the objects under a bucket prefix; one record per object (bucket, key, size, last modified). Object contents are not read
+- **By Query**: Run one SQL statement per pipeline run
 - **By Custom Function**: User-implemented data extraction method returning `<-chan *models.Record`
-- **By Write Operation**: Use as destination; each payload is uploaded as one object
+- **By Write Operation**: Use as destination database; each batch is written in a single transaction
 
-See the [S3 connector reference](s3.md) for details.
+See the [Synapse connector reference](dw-synapse.md) for the hook interfaces and authentication precedence.
 
-### Google Cloud Storage Connector
+### Apache Iceberg Connector
 
-GCS connector lists objects under a bucket prefix as a source and writes objects as a destination. It works with Google Cloud Storage and emulators such as fake-gcs-server.
+Iceberg connector has no server of its own: a table is a REST catalog entry backed by Parquet data files and metadata sitting in S3. v1 is append-only, with no row-level update or delete.
 
 **Configuration Parameters:**
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| Credentials | Dropdown | Service Account Key | Service Account Key, or Application Default Credentials |
-| Credentials JSON | Password | - | Required with Service Account Key: the text of the key |
-| Endpoint | Text | - | Optional base URL of an alternative endpoint such as fake-gcs-server |
-| Data Processing Strategy | Dropdown | By Prefix | Method for capturing data |
+| Catalog URI | Text | - | Base URL of the Iceberg REST catalog |
+| Namespace | Text | - | The one catalog namespace this connection resolves tables against |
+| Region | Text | - | AWS region of the bucket the catalog's files live in |
+| Access Key ID | Text | - | AWS access key ID |
+| Secret Access Key | Password | - | Secret for that access key |
+| Role ARN | Text | - | A role to assume on top of the credentials above |
+| Endpoint | Text | - | Base URL of an S3-compatible service |
+| Use Instance Role | Boolean | false | Resolve S3 credentials from the AWS default chain |
+| Auth Token | Password | - | A pre-obtained bearer token for the REST catalog |
+| Client ID / Client Secret | Text / Password | - | OAuth2 client-credentials pair for the catalog |
 
 **Data Processing Strategies:**
-- **By Prefix**: List the objects under a bucket prefix; one record per object (bucket, name, size, updated). Object contents are not read
+- **By Query**: Reads a table's current snapshot, or a specific historical one (time-travel read)
+- **By CDC**: An incremental, append-only read between two snapshots
 - **By Custom Function**: User-implemented data extraction method returning `<-chan *models.Record`
-- **By Write Operation**: Use as destination; each payload is uploaded as one object
+- **By Write Operation**: Use as destination; each flush adds a new Parquet data file and commits it to the catalog
 
-See the [GCS connector reference](gcs.md) for details.
+See the [Iceberg connector reference](dw-iceberg.md) for details.
+
+### Delta Lake Connector
+
+Delta Lake connector is, like Iceberg, a table format backed by Parquet data files on object storage rather than a server — but with no catalog service: a table is a self-describing S3 path, with schema and transaction history in its own `_delta_log`. The connection config is exactly S3's storage auth. v1 is append-only and writes unpartitioned tables only.
+
+**Configuration Parameters:**
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| Region | Text | - | AWS region of the bucket the table's files live in |
+| Access Key ID | Text | - | AWS access key ID |
+| Secret Access Key | Password | - | Secret for that access key |
+| Role ARN | Text | - | A role to assume on top of the credentials above |
+| Endpoint | Text | - | Base URL of an S3-compatible service |
+| Use Instance Role | Boolean | false | Resolve credentials from the AWS default chain |
+
+**Data Processing Strategies:**
+- **By Query**: Reads a table's latest version, or a specific historical version (time-travel read)
+- **By CDC**: An incremental, append-only read between two Delta log versions
+- **By Custom Function**: User-implemented data extraction method returning `<-chan *models.Record`
+- **By Write Operation**: Use as destination; each flush adds a new Parquet data file and commits it to `_delta_log`
+
+See the [Delta Lake connector reference](dw-delta.md) for details.
+
+### DuckDB Connector
+
+DuckDB connector is an in-process, embedded analytical database — there is no server to dial. "Connecting" means opening an in-memory database, a local file, or a hosted MotherDuck database.
+
+**Configuration Parameters:**
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| Mode | Dropdown | In-Memory | In-Memory, File, or MotherDuck |
+| File Path | Text | - | Required with File mode |
+| MotherDuck Database | Text | - | Required with MotherDuck mode |
+| MotherDuck Token | Password | - | Optional MotherDuck auth token |
+| S3 Instance Role | Boolean | false | Use the runner host's instance role for httpfs S3 access |
+| S3 Region | Text | - | Only needed if query text reads `s3://` Parquet/CSV via httpfs |
+| S3 Access Key ID | Text | - | Ignored if S3 Instance Role is on |
+| S3 Secret Access Key | Password | - | Ignored if S3 Instance Role is on |
+| S3 Role ARN | Text | - | Optional — assume this role for S3 access |
+| S3 Endpoint | Text | - | Optional — an S3-compatible endpoint other than AWS |
+
+**Data Processing Strategies:**
+- **By Query**: Run one SQL statement per pipeline run
+- **By Custom Function**: User-implemented data extraction method returning `<-chan *models.Record`
+- **By Write Operation**: Use as destination database; each batch is written in a single transaction
+
+DuckDB has no change-data-capture mode; filter in your query and keep the high-water mark in a [checkpoint](checkpoint-hook.md) to load incrementally. See the [DuckDB connector reference](dw-duckdb.md) for details.
 
 ## Connection Management
 
